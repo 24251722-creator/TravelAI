@@ -1,6 +1,2 @@
-# TravelAI
-Python 3 қажет. ZIP архивін ашып, START.bat іске қосыңыз немесе терминалда `python app.py` командасын орындап, http://localhost:8000 ашыңыз. Сыртқы пакет қажет емес. SQLite базасы автоматты жасалады. Фото мен қаріп интернетке тәуелді. Бір жергілікті пайдаланушыға арналған MVP.
-
-AI: шағын белгіленген мәтіндер бойынша multinomial Naive Bayes жіктеуі, кейін категорияға сәйкес үлгілік маршрут. Нақты орындардың қолжетімділігі мен бағасы тексерілмейді. Генеративті API жоқ.
-
-ER: trips(id PK, city, days, budget, interest, plan); favorites(city PK). Екі тәуелсіз кесте. Use case: пайдаланушы бағыт іздейді, таңдаулы қосады/жояды, жоспар құрады, сақтайды, қарайды, өзгертеді, жояды, бюджетті есептейді.
+# TravelAI 3.0
+13 жеке бет. Python 3, SQLite, HTML/CSS/JS, Naive Bayes. Render Start Command: python -c "import app, os; app.ThreadingHTTPServer(('0.0.0.0', int(os.environ.get('PORT', 10000))), app.Handler).serve_forever()". Локалды: python app.py. Тест: python -m unittest test_app. Ауа райы Open-Meteo, карта OpenStreetMap. Нақты қонақүй бағалары Booking.com арқылы, 3D бөлме — үлгі. WhatsApp қабылдаушысы Баптаулар бетінде орнатылады (осы браузерде). Жеке саяхаттар браузерлік cookie бойынша бөлінген; бұрынғы деректер жаңа жеке кестелерге көшірілмейді. Render Free дискі тұрақты емес.
