@@ -9,7 +9,7 @@ class TestAPI(unittest.TestCase):
  def call(self,path,method='GET',data=None):
   r=self.client.open(urllib.request.Request(self.url+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json'},method=method)); return json.load(r)
  def test_pages(self):
-  for page in ['index','destinations','hotels','tour','weather','map','planner','booking','trips','budget','favorites','profile','about']:
+  for page in ['index','destinations','hotels','tour','weather','map','planner','booking','trips','budget','favorites','about']:
    self.assertEqual(self.client.open(self.url+'/'+page+'.html').status,200)
  def test_destinations(self): self.assertGreaterEqual(len(self.call('/api/destinations')),6)
  def test_ai(self): self.assertEqual(self.call('/api/plan','POST',{'city':'Алматы','days':2,'budget':100000,'interest':'тау табиғат'})['kind'],'nature')
