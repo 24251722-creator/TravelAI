@@ -4,6 +4,7 @@ from contextlib import closing
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 from pathlib import Path
+import ai_service
 ROOT=Path(__file__).resolve().parent
 os.chdir(ROOT)
 CAT=[('Алматы','Қазақстан','Тау, табиғат және қала',18000,'🏔️'),('Астана','Қазақстан','Сәулет және мәдениет',20000,'🏙️'),('Ыстамбұл','Түркия','Тарих және теңіз',35000,'🕌'),('Дубай','БАӘ','Заманауи қала және жағажай',55000,'🌇'),('Париж','Франция','Өнер және романтика',65000,'🗼'),('Бали','Индонезия','Тропикалық табиғат',40000,'🌴')]
@@ -38,6 +39,7 @@ class Handler(SimpleHTTPRequestHandler):
   if p=='/api/trips' or p=='/api/favorites':
    with db() as c: self.sendj([dict(r) for r in c.execute('SELECT '+('id,city,days,budget,interest,plan FROM personal_trips' if p.endswith('trips') else 'city FROM personal_favorites')+' WHERE owner=?',(self.session(),))]); return
   if p=='/api/destinations': self.sendj(CAT); return
+  if p=='/api/ai-status': self.sendj(ai_service.status()); return
   if p=='/': self.path='/index.html'
   elif not re.fullmatch(r'/[a-z]+\.(html|js|css)',p): self.send_error(404); return
   super().do_GET()
@@ -46,9 +48,23 @@ class Handler(SimpleHTTPRequestHandler):
   self.session()
   try:
    d=json.loads(self.rfile.read(int(self.headers.get('Content-Length',0))) or b'{}')
+   if p=='/api/ai-chat' and self.command=='POST':
+    message=str(d.get('message','')).strip()
+    if not message or len(message)>3000: self.sendj({'error':'Хабарлама 1–3000 таңба болуы керек'},400); return
+    if not ai_service.status()['ready']: self.sendj({'error':'Ollama моделі қосылмаған. README нұсқаулығын қараңыз.'},503); return
+    try: self.sendj({'answer':ai_service.answer(d.get('history',[]),message),'model':ai_service.MODEL})
+    except (OSError,ValueError,KeyError,TypeError): self.sendj({'error':'Модель жауап бермеді. Ollama серверін тексеріңіз.'},503)
+    return
    if p=='/api/plan':
     city=str(d['city']); days=int(d['days']); budget=int(d['budget']); interest=str(d.get('interest','')); assert city.strip() and 1<=days<=30 and budget>0
-    kind=classify(interest); activities={'nature':['Табиғат саябағын зерттеу','Көрініс алаңында серуен','Жаяу экскурсия'],'culture':['Музейге бару','Тарихи орталықпен танысу','Жергілікті өнер көрмесі'],'relax':['Тыныш демалыс','Спа немесе саябақ','Жергілікті дәмдер'],'city':['Қала орталығында серуен','Кафелер мен дүкендер','Қалалық экскурсия'],'general':['Қала орталығымен танысу','Мәдени орындар','Еркін серуен']}; rate=next((r[3] for r in CAT if r[0]==city),25000); self.sendj({'kind':kind,'estimate':rate*days,'plan':'\n'.join(f'{i+1}-күн: {city} — {activities[kind][i%3]}' for i in range(days)),'warning':'Бюджет болжамнан төмен' if budget<rate*days else 'Бюджет болжамға сәйкес'}); return
+    kind=classify(interest); activities={'nature':['Табиғат саябағын зерттеу','Көрініс алаңында серуен','Жаяу экскурсия'],'culture':['Музейге бару','Тарихи орталықпен танысу','Жергілікті өнер көрмесі'],'relax':['Тыныш демалыс','Спа немесе саябақ','Жергілікті дәмдер'],'city':['Қала орталығында серуен','Кафелер мен дүкендер','Қалалық экскурсия'],'general':['Қала орталығымен танысу','Мәдени орындар','Еркін серуен']}; rate=next((r[3] for r in CAT if r[0]==city),25000)
+    plan='\n'.join(f'{i+1}-күн: {city} — {activities[kind][i%3]}' for i in range(days))
+    engine='Naive Bayes'
+    if ai_service.status()['ready']:
+     try:
+      plan=ai_service.make_plan(city,days,budget,interest[:1000]); engine=ai_service.MODEL
+     except (OSError,ValueError,KeyError,TypeError): engine='Naive Bayes (модель қолжетімсіз)'
+    self.sendj({'kind':kind,'estimate':rate*days,'plan':plan,'engine':engine,'warning':'Каталог бойынша болжам бюджеттен жоғары' if budget<rate*days else 'Бюджет болжамға сәйкес'}); return
    with db() as c:
     if p=='/api/trips' and self.command=='POST':
      cur=c.execute('INSERT INTO personal_trips(owner,city,days,budget,interest,plan) VALUES(?,?,?,?,?,?)',(self.session(),d['city'],int(d['days']),int(d['budget']),d.get('interest',''),d.get('plan',''))); result={'id':cur.lastrowid}

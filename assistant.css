@@ -1,0 +1,9 @@
+.ai-chat{margin-top:24px;max-width:100%}
+#chatLog{display:flex;flex-direction:column;gap:8px;max-height:440px;overflow:auto;margin:16px 0}
+.chat-bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 16px;border-radius:14px;background:#e8f0f3;color:#142b3a;max-width:90%;line-height:1.5;margin:0}
+.chat-bubble.user{align-self:flex-end;background:#d7ece4}
+#chatForm{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#chatForm label{width:100%}
+#chatInput{flex:1;min-width:180px}
+#clearChat{margin-top:12px}
+#chatSend:disabled{opacity:.55;cursor:not-allowed}
